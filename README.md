@@ -38,6 +38,7 @@ Working examples showing how to integrate with the [Oodle](https://oodle.ai) obs
 | [laminar-litellm-demo](./laminar-litellm-demo) | Traces | One LiteLLM coding agent traced by LiteLLM's own `otel` callback and by Laminar's callback, side by side, into Oodle or a self-hosted Laminar |
 | [vercel-ai-sdk-demo](./vercel-ai-sdk-demo) | Traces | Vercel AI SDK 7 agents, steps and tool calls through `@ai-sdk/otel` |
 | [eve-demo](./eve-demo) | Traces | Agents on Vercel's eve framework: durable sessions, tools and full transcripts |
+| [parallel-decisions-demo](./parallel-decisions-demo) | Traces | Parallel's Decisions API: web-grounded typed answers for CRM enrichment, agent guardrails and lead routing, with refusals counted on the span because they arrive as a successful response |
 | [flue-demo](./flue-demo) | Traces | Agents on the Flue framework through `@flue/opentelemetry`: model turns, tool calls, a subagent task and conversations |
 | [openclaw-demo](./openclaw-demo) | Traces | Real OpenClaw agent traced through the real Langfuse SDK: observations described in the `langfuse.*` namespace instead of the GenAI semconv one, exported over OTLP |
 | [opencode-demo](./opencode-demo) | Traces | Real OpenCode CLI traced through the Langfuse OpenCode plugin into Oodle's Langfuse-compatible endpoint: turns, model steps, tool calls, sub-agents, sessions. Keeps OpenCode's native OTLP export as a repro of why the plugin is used |
