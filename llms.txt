@@ -33,6 +33,7 @@ Pick by your current stack and what you want to send:
 | LiveKit Agents (voice agents) | Traces | Live browser voice agent traced per call with personal data (`lk.pii.*`, `gen_ai.*.messages`) or without it (`allow_pii=False`); plus a replay of a captured call | [livekit-demo](livekit-demo/README.md) |
 | None (greenfield) | Traces | AI agent observability (Flue + `@flue/opentelemetry`) | [flue-demo](flue-demo/README.md) |
 | OpenCode + Langfuse OpenCode plugin | Traces | Real OpenCode CLI traced into Oodle's Langfuse-compatible endpoint; native OTLP export kept as a repro | [opencode-demo](opencode-demo/README.md) |
+| Google Gemini Enterprise Agent Platform | Traces | ADK agent on Gemini calling a separate orders service (Firestore), Parameter Manager, and Developer Knowledge MCP; a real database outage with snapshot and escalation recovery; spans straight to Oodle | [google/gemini-agent-platform](google/gemini-agent-platform/README.md) |
 | None (Kubernetes) | Traces, metrics, logs | Zero-code auto-instrumentation via OTel Operator | [k8s-otel-operator](k8s-otel-operator/README.md) |
 | None (Temporal) | Metrics, traces, logs | Temporal workflow observability (Python SDK + server) | [temporal-demo](temporal-demo/README.md) |
 | None (CockroachDB) | Metrics | Scrape each node's built-in `/_status/vars` Prometheus endpoint | [cockroachdb-demo](cockroachdb-demo/README.md) |
@@ -298,6 +299,17 @@ The real OpenCode CLI (npm `opencode-ai`, run as `opencode run`) traced by the L
 - Config files: `opencode/opencode.json`, `opencode-native/opencode.json`, `otel-collector-config.yaml`, `docker-compose.yml`
 - Env: `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY=default`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_SERVICE_NAME=opencode`, `LANGFUSE_ENVIRONMENT`, `LANGFUSE_USER_ID`
 - Gotcha: without `LANGFUSE_SERVICE_NAME` (or `serviceName` in `opencode-langfuse.json`) traces land under `unknown_service:opencode`; keep `experimental.openTelemetry: true`, the plugin warns without it
+
+### google/gemini-agent-platform
+
+AI agent observability for Gemini on Gemini Enterprise Agent Platform (formerly Vertex AI). A Python Agent Development Kit (ADK) agent calls Gemini. Its order tools call a separate FastAPI orders service over HTTP, and the service reads Firestore. The return policy comes from Parameter Manager (or Firestore on the free tier), and documentation search goes through the Developer Knowledge MCP server. `make error` causes a real outage of the orders database (an unroutable endpoint, so the call hits DEADLINE_EXCEEDED). The agent recovers by reading the service's snapshot and writing an escalation ticket. ADK's native GenAI spans (`invoke_agent`, `generate_content`, `execute_tool`) and the httpx/FastAPI/Firestore spans of both services share one trace in Oodle, with the transcript on span attributes (`SPAN_ONLY`).
+
+- Languages: Python
+- Infra: Local CLI; gcloud and client libraries for the tool resources
+- Signals: Traces
+- Instrumentation: ADK built-in OpenTelemetry (GenAI semantic conventions); opentelemetry-instrumentation-httpx and -fastapi for the orders service
+- Collector: None (direct OTLP/HTTP export)
+- Requires: Application Default Credentials for a Google Cloud project, Oodle credentials; billing for Agent Platform, or a Gemini API key on the free tier
 
 ### k8s-otel-operator
 
