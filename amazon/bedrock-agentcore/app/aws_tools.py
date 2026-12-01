@@ -40,8 +40,13 @@ def lookup_order(order_id):
         item = ORDERS.get(order_id)
     else:
         table = os.environ.get("ORDERS_TABLE_NAME") or os.environ.get("TOOLS_STACK_NAME", DEFAULT_STACK) + "-orders"
+        # Staged database failure: legacy order ids (ORD-0...) still use the
+        # pre-migration key name, which the table's schema rejects. DynamoDB
+        # answers with a real ValidationException, so the trace shows a failed
+        # GetItem under the tool span rather than a Python-only error.
+        key_name = "orderId" if order_id.startswith("ORD-0") else "order_id"
         response = aws_call("dynamodb", "get_item", TableName=table,
-                            Key={"order_id": {"S": order_id}}, ConsistentRead=True)
+                            Key={key_name: {"S": order_id}}, ConsistentRead=True)
         item = json.loads(response["Item"]["payload"]["S"]) if response.get("Item") else None
     if item is None:
         raise ValueError(f"Order {order_id} was not found")

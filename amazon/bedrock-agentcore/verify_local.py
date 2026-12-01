@@ -105,6 +105,7 @@ def main():
         provider.force_flush()
 
         spans = []
+        strands_spans = []
         for path, headers, request in requests:
             assert path == "/v1/traces"
             headers = {key.lower(): value for key, value in headers.items()}
@@ -114,11 +115,19 @@ def main():
             for resource in request.resource_spans:
                 for scope in resource.scope_spans:
                     spans.extend(scope.spans)
+                    if scope.scope.name == "strands.telemetry.tracer":
+                        strands_spans.extend(scope.spans)
         assert spans, "No OTLP spans received"
         attrs = [{a.key: a.value for a in span.attributes} for span in spans]
         operations = [a["gen_ai.operation.name"].string_value for a in attrs if "gen_ai.operation.name" in a]
         assert "invoke_agent" in operations, operations
-        assert operations.count("chat") == 4, operations
+        # The botocore instrumentor adds its own `chat <model>` client span under
+        # each Strands `chat` span, so count the model calls on the Strands spans.
+        strands_operations = [
+            a.value.string_value for span in strands_spans for a in span.attributes if a.key == "gen_ai.operation.name"
+        ]
+        assert strands_operations.count("chat") == 4, strands_operations
+        assert operations.count("chat") == 8, operations
         assert operations.count("execute_tool") == 4, operations
         assert any(s.status.code == 2 and "lookup_order" in s.name for s in spans), "Tool failure was not marked ERROR"
         assert any(a.get("gen_ai.usage.input_tokens") and a["gen_ai.usage.input_tokens"].int_value == 20 for a in attrs)
