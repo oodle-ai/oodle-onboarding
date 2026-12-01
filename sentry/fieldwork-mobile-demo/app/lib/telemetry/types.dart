@@ -36,6 +36,10 @@ abstract class Telemetry {
   /// Records a workflow operation with its result and duration.
   Future<T> operation<T>(String name, String key, Future<T> Function() action);
 
+  /// Runs background work, such as the periodic sync, in a trace of its
+  /// own, so it does not join the trace of the current screen.
+  Future<void> background(String name, Future<void> Function() action);
+
   /// The widgets that the SDK needs above the app: tap tracking and the
   /// root of the session replay.
   Widget wrap(Widget app);

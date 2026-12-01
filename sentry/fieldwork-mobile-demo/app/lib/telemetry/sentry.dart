@@ -202,31 +202,35 @@ class SentryTelemetry implements Telemetry {
     ];
   }
 
-  /// A transaction for each workflow command. It is bound to the scope,
-  /// so the HTTP span of the API request is its child, and the backend
-  /// spans join the same trace.
+  /// A root span on a new trace for each workflow command. The SDK runs
+  /// in span-streaming mode, where a trace lasts until the next
+  /// navigation. A new trace keeps each command, its `http.client` span
+  /// and the backend spans in one trace of their own.
   @override
-  Future<T> operation<T>(
-    String name,
-    String key,
-    Future<T> Function() action,
-  ) async {
+  Future<T> operation<T>(String name, String key, Future<T> Function() action) {
     if (!_enabled) return action();
-    final transaction = Sentry.startTransaction(
+    HubAdapter().generateNewTrace();
+    return Sentry.startSpan(
       'workflow $name',
-      'ui.action.workflow',
-      bindToScope: true,
+      (_) => action(),
+      parentSpan: null,
+      attributes: {
+        'sentry.op': SentryAttribute.string('ui.action.workflow'),
+        'request.id': SentryAttribute.string(key),
+      },
     );
-    transaction.setData('request.id', key);
-    try {
-      final result = await action();
-      await transaction.finish(status: const SpanStatus.ok());
-      return result;
-    } catch (error) {
-      transaction.throwable = error;
-      await transaction.finish(status: const SpanStatus.internalError());
-      rethrow;
-    }
+  }
+
+  @override
+  Future<void> background(String name, Future<void> Function() action) {
+    if (!_enabled) return action();
+    HubAdapter().generateNewTrace();
+    return Sentry.startSpan(
+      name,
+      (_) => action(),
+      parentSpan: null,
+      attributes: {'sentry.op': SentryAttribute.string('app.sync')},
+    );
   }
 
   // SentryWidget holds the tap breadcrumbs and the root of the replay.
@@ -237,7 +241,11 @@ class SentryTelemetry implements Telemetry {
   @override
   List<NavigatorObserver> observers() {
     if (!sentryConfig.configured) return const [];
-    // Made once, after init: the observer reads the SDK options.
-    return [_observer ??= SentryNavigatorObserver()];
+    // Made once, after init: the observer reads the SDK options. A new
+    // trace for each screen keeps the API requests of one screen together,
+    // instead of one trace for the whole session.
+    return [
+      _observer ??= SentryNavigatorObserver(enableNewTraceOnNavigation: true),
+    ];
   }
 }

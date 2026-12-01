@@ -181,6 +181,11 @@ class OodleTelemetry implements Telemetry {
     }
   }
 
+  /// The Oodle SDK makes a new trace for each request already.
+  @override
+  Future<void> background(String name, Future<void> Function() action) =>
+      action();
+
   // OodleRumApp records taps and is the root of the Oodle replay. It is
   // there only when the SDK runs.
   @override

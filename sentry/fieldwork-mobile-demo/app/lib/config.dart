@@ -81,5 +81,8 @@ class OodleSettings {
 const SentrySettings sentryConfig = SentrySettings();
 const OodleSettings oodleConfig = OodleSettings();
 
+/// Walks through the demo journey at start (lib/autopilot.dart).
+const bool demoAutopilot = bool.fromEnvironment('APP_DEMO_AUTOPILOT');
+
 const String appService = 'fieldwork-one-flutter';
 const String appVersion = '1.0.0';
