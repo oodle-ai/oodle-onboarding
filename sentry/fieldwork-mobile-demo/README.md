@@ -57,6 +57,8 @@ In terminal 2, choose a target:
 | Android phone, QR install | `npm run setup:device`, `npm run api:device`, then `npm run install:android` | Builds a release APK and shows a QR code. Scan it with the phone camera to install |
 | iPhone                    | `npm run setup:device`, `npm run api:device`, `npm run prepare:ios` once, then `npm run install:ios` | Builds, signs, installs and opens the app on a connected iPhone |
 
+Add `-- --autopilot` to a simulator command (for example `npm run run:ios-sim -- --autopilot`) to make the app walk through the journey below by itself. One run fills Sentry and Oodle with a complete sample session. Use a fresh API (`npm run api` with a new `DATA_FILE`), because the autopilot completes FW-1042 as Ava.
+
 The phone guide is [INSTALL.md](docs/INSTALL.md). Toolchains, signing and troubleshooting are in [BUILDING.md](docs/BUILDING.md).
 
 Sign in as **Ava · Driver** or **Morgan · Admin** with **Continue with demo email**. The phone sign-in uses the displayed code `123456`; it sends no SMS.
@@ -72,7 +74,7 @@ Sign in as **Ava · Driver** or **Morgan · Admin** with **Continue with demo em
 7. Sign out and sign in as Morgan. Verify the photos. Open invoices: the worker made one for each completed job. Record a demo payment.
 8. Open **More → Demo & observability**. Run healthy, slow and failed requests, a handled Dart error and an unhandled Dart error. Get the session IDs.
 
-Then follow [TELEMETRY.md § Verify](docs/TELEMETRY.md#verify) to find the same session, replay and trace in Sentry and Oodle.
+The `--autopilot` flag runs these steps for you (without the taps). Then follow [TELEMETRY.md § Verify](docs/TELEMETRY.md#verify) to find the same session, replay and trace in Sentry and Oodle.
 
 ## Run the service stack
 

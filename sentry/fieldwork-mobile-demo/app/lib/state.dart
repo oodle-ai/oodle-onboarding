@@ -96,7 +96,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     _flushTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       final life = WidgetsBinding.instance.lifecycleState;
-      if (life == null || life == AppLifecycleState.resumed) flush();
+      if (life == null || life == AppLifecycleState.resumed) {
+        telemetry.background('workspace sync', flush);
+      }
     });
   }
 

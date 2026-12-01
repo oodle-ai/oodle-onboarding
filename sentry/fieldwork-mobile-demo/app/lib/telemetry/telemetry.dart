@@ -103,6 +103,16 @@ class _Combined implements Telemetry {
     return run();
   }
 
+  @override
+  Future<void> background(String name, Future<void> Function() action) {
+    Future<void> Function() run = action;
+    for (final sdk in _sdks.reversed) {
+      final inner = run;
+      run = () => sdk.background(name, inner);
+    }
+    return run();
+  }
+
   /// OodleRumApp outside SentryWidget, so the Oodle replay root holds the
   /// whole app.
   @override

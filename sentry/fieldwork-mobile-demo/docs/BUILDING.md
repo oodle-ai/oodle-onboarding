@@ -46,6 +46,10 @@ npm run run:android-emu    # starts the first Android emulator if none is runnin
 npm run run:android-emu -- --release   # a release build on the emulator
 ```
 
+Add `-- --autopilot` to walk through the demo journey at start (`lib/autopilot.dart`): the tabs, an inspection, clock-in, a delivery with the sample photo, a message, the request scenarios and both error scenarios. Each step prints `AUTOPILOT ...` to the log, and the run ends with `AUTOPILOT done`. Start the API with a new data file first, because the autopilot completes FW-1042 as Ava.
+
+To check the uploads without real accounts, point the `APP_SENTRY_DSN`, `APP_OODLE_RUM_ENDPOINT`, `SENTRY_DSN` and `OODLE_OTLP_ENDPOINT` values at a local HTTP server that records requests (for example `http://key@localhost:4399/1` for a DSN). On the Android emulator, run `adb reverse tcp:4399 tcp:4399` so that `localhost` reaches the computer.
+
 These commands run `flutter run`, so hot reload (`r`) and the app log work. A debug build has no ANR watchdog in the Oodle SDK. Use a release build on an emulator or phone to test ANRs and the performance numbers. iOS simulators run debug builds only. The simulator has no camera: use the sample evidence photo or the photo library.
 
 ## Android APK and the QR server

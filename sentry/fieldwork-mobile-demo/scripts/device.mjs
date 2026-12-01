@@ -229,7 +229,9 @@ function flutterRun(device, extra) {
     );
     child.on("error", reject);
     child.on("exit", (code) =>
-      code === 0 ? resolve() : reject(new Error(`flutter run stopped (${code}).`)),
+      code === 0
+        ? resolve()
+        : reject(new Error(`flutter run stopped (${code}).`)),
     );
   });
 }
@@ -434,6 +436,7 @@ async function main() {
     options: {
       device: { type: "string" },
       release: { type: "boolean" },
+      autopilot: { type: "boolean" },
     },
     allowPositionals: true,
   });
@@ -446,7 +449,9 @@ async function main() {
   if (runTool("flutter", ["--version"], { quiet: true }) !== 0 && command !== "api")
     throw new Error("Install Flutter 3.38 or later. See docs/BUILDING.md.");
   if (command === "setup") return setup();
-  await loadEnv({ required: !command.startsWith("run-") && command !== "config" });
+  await loadEnv({
+    required: !command.startsWith("run-") && command !== "config",
+  });
 
   if (command === "api") {
     const api = phoneApiUrl(values.APP_API_URL);
@@ -459,15 +464,20 @@ async function main() {
 
   // Simulators reach the computer through loopback addresses, so they
   // ignore APP_API_URL. Start the API with npm run api or make up.
+  // --autopilot walks through the demo journey at start (lib/autopilot.dart).
+  const autopilot = flags.autopilot ? { APP_DEMO_AUTOPILOT: "true" } : {};
   if (command === "run-ios-sim") {
     const api = `http://localhost:${apiPort()}`;
     await checkApi(api, { fatal: false });
-    await writeAppConfig({ APP_API_URL: api });
+    await writeAppConfig({ APP_API_URL: api, ...autopilot });
     return flutterRun(await iosSimulator(), positionals);
   }
   if (command === "run-android-emu") {
     await checkApi(`http://localhost:${apiPort()}`, { fatal: false });
-    await writeAppConfig({ APP_API_URL: `http://10.0.2.2:${apiPort()}` });
+    await writeAppConfig({
+      APP_API_URL: `http://10.0.2.2:${apiPort()}`,
+      ...autopilot,
+    });
     return flutterRun(await androidEmulator(), [
       ...(flags.release ? ["--release"] : []),
       ...positionals,
