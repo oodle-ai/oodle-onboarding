@@ -4,8 +4,8 @@ A Python Strands order-support agent served by `BedrockAgentCoreApp`, runnable
 locally or deployed to managed AgentCore Runtime. It calls Amazon Bedrock and
 exports traces to Oodle following the
 [AgentCore observability guide](https://levantar.ai/insights/agentcore-07-observability.html):
-ADOT botocore auto-instrumentation, session.id propagated via OTel baggage,
-and OTLP/HTTP export to Oodle.
+OpenTelemetry botocore instrumentation, session.id propagated via OTel baggage,
+and OTLP/HTTP export to Oodle, with the exporter built in code.
 
 ```text
 Client → AgentCore Runtime → Strands agent → Bedrock Converse
@@ -29,11 +29,10 @@ enforces a tool-call budget per turn; it is not telemetry code.
 
 This demo uses `BedrockAgentCoreApp` with direct-code deployment (no
 Dockerfile), so the same instrumentors are installed programmatically in
-`telemetry.py`.  A Docker deployment would replace the CMD with the guide's
-`opentelemetry-instrument` wrapper and set the OTEL_* env vars listed in
-`deploy.py`.
+`telemetry.py`, and the agent runs without the `opentelemetry-instrument`
+wrapper; see [Why AgentCore observability is off](#why-agentcore-observability-is-off).
 
-**Botocore auto-instrumentation** — ADOT's `BotocoreInstrumentor` adds a span
+**Botocore instrumentation** — OpenTelemetry's `BotocoreInstrumentor` adds a span
 for every AWS SDK call (DynamoDB, SSM, Bedrock Converse).  The agent's own tool
 code does not create manual SDK spans; the instrumentor handles it.
 
@@ -126,10 +125,27 @@ as a Runtime environment variable, which is visible to principals who can read
 the Runtime configuration. This is a demo setup; use your normal secret store
 for a production deployment.
 
-The deployment sets `enable_observability=True` so the Runtime passes trace
-context in request headers, following the guide's approach. OTEL_* env vars
-in `deploy.py` direct export to Oodle (instead of CloudWatch) for both the
-programmatic code path and any ADOT auto-instrumentation the Runtime applies.
+### Why AgentCore observability is off
+
+`deploy.py` sets `enable_observability=False`. With it on, two things send the
+traces elsewhere:
+
+- The starter toolkit starts the agent as `opentelemetry-instrument main.py`
+  whenever `requirements.txt` names `aws-opentelemetry-distro` or any
+  `opentelemetry-instrumentation` package, and this demo needs
+  `opentelemetry-instrumentation-botocore`. ADOT then owns the tracer provider
+  and the one `telemetry.py` sets is refused.
+- The Runtime sets `OTEL_EXPORTER_OTLP_TRACES_HEADERS` for its own CloudWatch
+  export, and the exporter prefers it to the generic headers variable. Oodle
+  headers given through environment variables are dropped and every export is
+  refused with 401.
+
+With observability off the Runtime runs plain `main.py`, and `telemetry.py`
+passes the Oodle endpoint and headers to the exporter in code, so neither
+applies. The cost is AgentCore's own CloudWatch view of the agent. An agent
+whose requirements name no instrumentation package can keep observability on
+and pass its Oodle headers in code, as the Amazon Bedrock AgentCore tile in
+Oodle does.
 
 The generated configuration is `app/.bedrock_agentcore.yaml` (git-ignored).
 Keep it for status, invocation, and cleanup. Change `AGENTCORE_AGENT_NAME` before
@@ -247,8 +263,8 @@ result marks the enclosing tool span ERROR even if the RPC itself succeeded.
 `CAPTURE_CONTENT=false` omits tool request/result content, including MCP content.
 Exception text is not redacted.
 
-`make test` checks the real AWS request shapes using botocore Stubber with ADOT
-auto-instrumented spans and exercises the actual MCP SDK against a local JSON-RPC
+`make test` checks the real AWS request shapes using botocore Stubber with
+instrumented botocore spans and exercises the actual MCP SDK against a local JSON-RPC
 HTTP server, including an MCP `isError` result, denied AWS requests, parent links,
 and content capture on/off.
 
