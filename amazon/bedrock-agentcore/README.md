@@ -72,6 +72,7 @@ In another terminal in the same directory:
 curl --fail http://localhost:8080/ping
 make demo
 make error
+make session
 ```
 
 The SDK serves `/ping` and `/invocations` on port 8080. The default model is
@@ -80,6 +81,14 @@ tool-capable Bedrock model or inference profile available in your account.
 The tool data is fictional: `ORD-1001` was delivered 7 days ago, `ORD-1002`
 is in transit, and `ORD-1003` was delivered 45 days ago. Returns are allowed
 within 30 days. `ORD-ERROR` intentionally fails the order tool.
+
+`make session` sends three turns of one AgentCore session (one
+`X-Amzn-Bedrock-AgentCore-Runtime-Session-Id`). The second asks about a legacy
+order (`ORD-0...`). The tool reads legacy orders with the pre-migration key name
+`orderId`, so DynamoDB rejects the request with `ValidationException` and the
+trace shows a failed `DynamoDB.GetItem` under the tool span. This needs
+`TOOL_DATA_SOURCE=aws` and the tools stack from `make tools-deploy`; without the
+table, DynamoDB answers `ResourceNotFoundException` instead.
 
 ## Deploy to AgentCore Runtime
 
@@ -214,7 +223,8 @@ as reference text. The agent-visible wrapper name is `search_aws_docs`.
 
 The default prompt asks for order status, the return policy, and AWS documentation
 on DynamoDB point-in-time recovery, exercising all three tools when model access
-is available. `ORD-ERROR` remains an intentional local failure before an AWS call.
+is available. `ORD-ERROR` remains an intentional local failure before an AWS call;
+legacy `ORD-0...` orders fail in DynamoDB itself (see `make session`).
 
 ### Emit real tool traces without a model
 
