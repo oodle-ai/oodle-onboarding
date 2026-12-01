@@ -36,7 +36,13 @@ def main():
         runtime_type="PYTHON_3_12",
         auto_create_ecr=False,
         auto_create_s3=True,
-        enable_observability=True,  # Runtime passes trace context in request headers.
+        # Off on purpose. With observability on, the toolkit starts the agent as
+        # `opentelemetry-instrument main.py` whenever requirements.txt names an
+        # opentelemetry-instrumentation package, which this one must (botocore).
+        # ADOT then owns the tracer provider, telemetry.py's provider is
+        # refused, and the Runtime's own OTEL_EXPORTER_OTLP_TRACES_HEADERS
+        # (for CloudWatch) replace the Oodle headers, so Oodle answers 401.
+        enable_observability=False,
         non_interactive=True,
         memory_mode="NO_MEMORY",
         idle_timeout=60,
@@ -53,15 +59,9 @@ def main():
         "TOOLS_STACK_NAME": os.environ.get("TOOLS_STACK_NAME", "oodle-bedrock-agentcore-tools"),
         "ORDERS_TABLE_NAME": os.environ.get("ORDERS_TABLE_NAME", ""),
         "RETURN_POLICY_PARAMETER": os.environ.get("RETURN_POLICY_PARAMETER", ""),
-        # OTEL export to Oodle.  When enable_observability is True the runtime may
-        # also run ADOT; these vars direct its OTLP exporter to Oodle instead of
-        # CloudWatch so both the programmatic and ADOT code paths export correctly.
-        "OTEL_SERVICE_NAME": "amazon-bedrock-agentcore-demo",
-        "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
-        "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT": f"{endpoint}/v1/traces",
-        "OTEL_EXPORTER_OTLP_TRACES_HEADERS": f"X-OODLE-INSTANCE={instance},X-API-KEY={api_key}",
-        "OTEL_EXPORTER_OTLP_COMPRESSION": "gzip",
-        "OTEL_RESOURCE_ATTRIBUTES": f"service.namespace=oodle-amazon-demos,cloud.provider=aws,cloud.region={region}",
+        # telemetry.py builds the exporter from the OODLE_* values above, with
+        # the endpoint, headers, compression and resource in code, so no OTEL_*
+        # variable is needed and none the Runtime sets can redirect it.
     })
     print(f"AgentCore runtime: {result.agent_arn}")
     print("Run make invoke to send a request, or make status to check readiness.")
