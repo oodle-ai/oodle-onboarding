@@ -1,0 +1,6 @@
+#include "Generated.xcconfig"
+
+// The bundle ID. Set IOS_BUNDLE_ID in .env if your team cannot
+// register this one. scripts/device.mjs writes Signing.xcconfig.
+FIELDWORK_BUNDLE_ID = ai.oodle.demo.fieldworkOne
+#include? "Signing.xcconfig"

@@ -1,0 +1,11 @@
+node_modules
+.env*
+!.env.example
+data
+artifacts
+build
+app
+docs
+.git
+*.apk
+*.ipa
