@@ -1,0 +1,67 @@
+name: fieldwork-flutter-demo
+x-service: &service
+  build: .
+  environment: &environment
+    DATABASE_URL: postgres://fieldwork:demo-local-only@postgres:5432/fieldwork
+    REDIS_URL: redis://redis:6379
+    SESSION_SECRET: ${SESSION_SECRET:-local-sample-change-before-sharing}
+    ENABLE_DEMO_SCENARIOS: ${ENABLE_DEMO_SCENARIOS:-true}
+    DEMO_ENV: ${DEMO_ENV:-demo}
+    # Each process sends its own spans and errors. Empty values turn a
+    # destination off.
+    SENTRY_DSN: ${SENTRY_DSN:-}
+    OODLE_INSTANCE_ID: ${OODLE_INSTANCE_ID:-}
+    OODLE_API_KEY: ${OODLE_API_KEY:-}
+    OODLE_OTLP_ENDPOINT: ${OODLE_OTLP_ENDPOINT:-}
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  restart: unless-stopped
+services:
+  api:
+    <<: *service
+    ports: ["${API_BIND_HOST:-127.0.0.1}:4310:4310"]
+    environment:
+      <<: *environment
+      OTEL_SERVICE_NAME: fieldwork-demo-api
+      RUN_WORKER: "false"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4310/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+  worker:
+    <<: *service
+    command: ["node", "build/server/worker.js"]
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      <<: *environment
+      OTEL_SERVICE_NAME: fieldwork-demo-worker
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: fieldwork
+      POSTGRES_PASSWORD: demo-local-only
+      POSTGRES_DB: fieldwork
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fieldwork -d fieldwork"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  postgres-data:
