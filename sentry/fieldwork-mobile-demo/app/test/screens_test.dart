@@ -9,6 +9,7 @@ import 'package:fieldwork_one/model.dart';
 import 'package:fieldwork_one/navigation.dart';
 import 'package:fieldwork_one/state.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fonts.dart';
@@ -93,6 +94,43 @@ void main() {
       });
     }
   }
+
+  testWidgets('sign-out and sign-in show the first screen of the profile', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final json = _snapshot('driver-ava');
+    final user = User(Map<String, dynamic>.from(json['user'] as Map));
+    final state = AppState(consent: true)
+      ..booting = false
+      ..session = Session('test-token', user)
+      ..data = Snapshot(json);
+    await tester.pumpWidget(FieldworkApp(state: state));
+    await tester.pumpAndSettle();
+    navigatorKey.currentState!.pushReplacementNamed('More');
+    await tester.pumpAndSettle();
+
+    // Fixed pumps, not pumpAndSettle: a stale screen can show a spinner
+    // that never settles, and the test must fail, not wait.
+    await state.logout();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Choose a demo role'), findsOneWidget);
+
+    // A sign-in sets the session, then the state notifies its listeners.
+    // setWorkspace is a public call that notifies.
+    state
+      ..session = Session('test-token', user)
+      ..data = Snapshot(json)
+      ..setWorkspace('field');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Choose a demo role'), findsNothing);
+    expect(
+      find.textContaining('Hello, ${user.firstName}', findRichText: true),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('the welcome screen offers the demo profiles', (tester) async {
     final state = AppState(consent: true)..booting = false;
