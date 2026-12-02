@@ -3,7 +3,23 @@
 // change replaces the tab route at the bottom of the stack.
 import 'package:flutter/widgets.dart';
 
-final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+String? _navigatorOwner;
+
+/// The navigator of the current profile.
+GlobalKey<NavigatorState> get navigatorKey => _navigatorKey;
+
+/// Gives each profile its own navigator key. A [GlobalKey] keeps its state
+/// when its widget moves to a new parent. With one shared key, the new
+/// MaterialApp of a sign-in or a sign-out keeps the stack of the last
+/// profile and ignores its initial route.
+GlobalKey<NavigatorState> navigatorKeyFor(String owner) {
+  if (owner != _navigatorOwner) {
+    _navigatorOwner = owner;
+    _navigatorKey = GlobalKey<NavigatorState>();
+  }
+  return _navigatorKey;
+}
 
 /// The tab routes, in tab bar order. Dispatch is for office profiles.
 const List<String> tabRoutes = [

@@ -97,7 +97,7 @@ class FieldworkApp extends StatelessWidget {
       title: 'Fieldwork One',
       debugShowCheckedModeBanner: false,
       theme: theme,
-      navigatorKey: navigatorKey,
+      navigatorKey: navigatorKeyFor(user?.id ?? 'signed-out'),
       navigatorObservers: [...telemetry.observers(), _ViewObserver()],
       initialRoute: user == null ? 'Welcome' : 'Home',
       onGenerateRoute: (settings) => _route(settings, user),
