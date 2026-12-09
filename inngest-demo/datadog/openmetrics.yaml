@@ -1,0 +1,13 @@
+# Datadog Agent check that scrapes the Inngest Prometheus export.
+# The Agent fills the %%env_...%% values from its own environment.
+init_config:
+
+instances:
+  - openmetrics_endpoint: https://api.inngest.com/v1/prom/%%env_INNGEST_ENV%%
+    namespace: inngest
+    metrics:
+      - ".*"
+    headers:
+      Authorization: Bearer %%env_INNGEST_PROM_KEY%%
+    # The export refreshes every 5 to 15 minutes on most plans.
+    min_collection_interval: 360
