@@ -39,7 +39,7 @@ services:
     environment:
       - DD_API_KEY=${OODLE_API_KEY}
       # The Agent exits when it cannot find a host name in a container.
-      - DD_HOSTNAME=inngest-demo
+      - DD_HOSTNAME=inngest-dd-openmetrics
       - DD_APM_ENABLED=true
       - DD_APM_NON_LOCAL_TRAFFIC=true
       - DD_PROCESS_AGENT_ENABLED=false
@@ -49,6 +49,11 @@ services:
       # defaults and also post to Datadog hosts. See the README, known limits.
       - DD_DD_URL=https://${OODLE_COLLECTOR_DOMAIN}/v1/datadog/${OODLE_INSTANCE_ID}
       - DD_APM_DD_URL=https://${OODLE_COLLECTOR_DOMAIN}/v1/datadog_traces/${OODLE_INSTANCE_ID}
+      # Values for the OpenMetrics check in datadog/openmetrics.yaml.
+      - INNGEST_PROM_KEY=${INNGEST_PROM_KEY}
+      - INNGEST_ENV=${INNGEST_ENV:-production}
+    volumes:
+      - ./datadog/openmetrics.yaml:/etc/datadog-agent/conf.d/openmetrics.d/conf.yaml:ro
     networks:
       - inngest-net
 
