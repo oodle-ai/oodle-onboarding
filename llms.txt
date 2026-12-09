@@ -37,6 +37,7 @@ Pick by your current stack and what you want to send:
 | Google Gemini Enterprise Agent Platform | Traces | ADK agent on Gemini calling a separate orders service (Firestore), Parameter Manager, and Developer Knowledge MCP; a real database outage with snapshot and escalation recovery; spans straight to Oodle | [google/gemini-agent-platform](google/gemini-agent-platform/README.md) |
 | None (Kubernetes) | Traces, metrics, logs | Zero-code auto-instrumentation via OTel Operator | [k8s-otel-operator](k8s-otel-operator/README.md) |
 | None (Temporal) | Metrics, traces, logs | Temporal workflow observability (Python SDK + server) | [temporal-demo](temporal-demo/README.md) |
+| Inngest | Metrics, traces | Inngest Cloud Prometheus export scraped by Prometheus and written to Oodle; app traces through the Datadog Agent | [inngest-demo](inngest-demo/README.md) |
 | None (CockroachDB) | Metrics | Scrape each node's built-in `/_status/vars` Prometheus endpoint | [cockroachdb-demo](cockroachdb-demo/README.md) |
 | Convox (AWS ECS) | Logs | Dual-write app logs to CloudWatch + Oodle via host-local OTel agent (no app changes) | [convox-demo](convox-demo/oodle-log-agent/README.md) |
 
@@ -333,6 +334,17 @@ Self-hosted Temporal with an order processing workflow in Python, fully instrume
 - Collector: OTel Collector with otlp + prometheus receivers, exporting to Oodle via OTLP
 - Dashboards: temporal-server.json (server metrics), temporal-sdk.json (SDK metrics) — from github.com/temporalio/dashboards
 - Oodle onboarding guide: [OODLE_ONBOARDING.md](temporal-demo/OODLE_ONBOARDING.md)
+
+### inngest-demo
+
+Inngest Cloud app with four functions (success, retried failure, rate limit, step sleep) and a load generator. A Prometheus server scrapes the Inngest Prometheus export and writes the series to Oodle with remote write. The app's APM traces go through a Datadog Agent that sends to Oodle only. A Cloudflare quick tunnel gives Inngest Cloud a public URL for the app.
+
+- Languages: Node.js
+- Infra: Docker Compose (app, Prometheus, Datadog Agent, cloudflared tunnel)
+- Signals: Metrics (11 `inngest_*` series, by `fn`), traces
+- Instrumentation: inngest SDK in Cloud mode + dd-trace
+- Notes: the live export has `rate_limited` and `steps_sleeping`, which the Inngest docs do not list; `status` label values are lowercase
+- Oodle onboarding guide: [README.md](inngest-demo/README.md)
 
 ### cockroachdb-demo
 

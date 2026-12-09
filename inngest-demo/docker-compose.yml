@@ -1,0 +1,92 @@
+name: inngest-oodle-demo
+
+services:
+  # Fills prometheus/prometheus.yml.tmpl from the .env values.
+  render-config:
+    image: alpine:3.20
+    environment:
+      - OODLE_API_KEY=${OODLE_API_KEY}
+      - OODLE_INSTANCE_ID=${OODLE_INSTANCE_ID}
+      - OODLE_COLLECTOR_DOMAIN=${OODLE_COLLECTOR_DOMAIN}
+      - INNGEST_PROM_KEY=${INNGEST_PROM_KEY}
+      - INNGEST_ENV=${INNGEST_ENV:-production}
+    volumes:
+      - ./prometheus/render-config.sh:/render-config.sh:ro
+      - ./prometheus/prometheus.yml.tmpl:/prometheus.yml.tmpl:ro
+      - prom-conf:/etc/prometheus
+    command: ["sh", "/render-config.sh"]
+
+  # Scrapes the Inngest Prometheus export and writes it to Oodle.
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: inngest-demo-prometheus
+    depends_on:
+      render-config:
+        condition: service_completed_successfully
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=2h
+    volumes:
+      - prom-conf:/etc/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    networks:
+      - inngest-net
+
+  datadog-agent:
+    image: gcr.io/datadoghq/agent:7
+    container_name: inngest-demo-datadog-agent
+    environment:
+      - DD_API_KEY=${OODLE_API_KEY}
+      # The Agent exits when it cannot find a host name in a container.
+      - DD_HOSTNAME=inngest-demo
+      - DD_APM_ENABLED=true
+      - DD_APM_NON_LOCAL_TRAFFIC=true
+      - DD_PROCESS_AGENT_ENABLED=false
+      - DD_LOGS_ENABLED=false
+      - DD_LOG_LEVEL=info
+      # Send metrics and traces to Oodle. Other Agent features keep their
+      # defaults and also post to Datadog hosts. See the README, known limits.
+      - DD_DD_URL=https://${OODLE_COLLECTOR_DOMAIN}/v1/datadog/${OODLE_INSTANCE_ID}
+      - DD_APM_DD_URL=https://${OODLE_COLLECTOR_DOMAIN}/v1/datadog_traces/${OODLE_INSTANCE_ID}
+    networks:
+      - inngest-net
+
+  app:
+    build: ./app
+    container_name: inngest-demo-app
+    depends_on:
+      - datadog-agent
+    environment:
+      - INNGEST_EVENT_KEY=${INNGEST_EVENT_KEY}
+      - INNGEST_SIGNING_KEY=${INNGEST_SIGNING_KEY}
+      # Cloud mode. Without it the SDK runs in dev mode outside production.
+      - INNGEST_DEV=0
+      - DD_AGENT_HOST=datadog-agent
+      - DD_TRACE_AGENT_PORT=8126
+      - DD_SERVICE=inngest-demo-app
+      - DD_ENV=demo
+      - DD_VERSION=1.0.0
+      - EVENT_INTERVAL_SECONDS=${EVENT_INTERVAL_SECONDS:-5}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    networks:
+      - inngest-net
+
+  # Quick tunnel so Inngest Cloud can reach the app. The public URL is in
+  # the logs: make tunnel-url. The URL changes each time the service starts.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: inngest-demo-tunnel
+    command: ["tunnel", "--no-autoupdate", "--url", "http://app:3000"]
+    depends_on:
+      - app
+    networks:
+      - inngest-net
+
+volumes:
+  prom-conf:
+
+networks:
+  inngest-net:
+    driver: bridge
