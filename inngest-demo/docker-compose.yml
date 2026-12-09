@@ -39,7 +39,7 @@ services:
     environment:
       - DD_API_KEY=${OODLE_API_KEY}
       # The Agent exits when it cannot find a host name in a container.
-      - DD_HOSTNAME=inngest-demo
+      - DD_HOSTNAME=inngest-dd-openmetrics
       - DD_APM_ENABLED=true
       - DD_APM_NON_LOCAL_TRAFFIC=true
       - DD_PROCESS_AGENT_ENABLED=false
