@@ -43,9 +43,19 @@ services:
       - DD_APM_ENABLED=true
       - DD_APM_NON_LOCAL_TRAFFIC=true
       - DD_PROCESS_AGENT_ENABLED=false
+      - DD_PROCESS_CONFIG_PROCESS_COLLECTION_ENABLED=false
+      - DD_PROCESS_CONFIG_CONTAINER_COLLECTION_ENABLED=false
       - DD_LOGS_ENABLED=false
       - DD_LOG_LEVEL=info
-      # Send everything to Oodle. No data goes to Datadog.
+      # Switch off the features that send data to Datadog intake hosts.
+      # Oodle does not serve those hosts, so the sends fail with 403.
+      - DD_REMOTE_CONFIGURATION_ENABLED=false
+      - DD_NETWORK_PATH_CONNECTIONS_MONITORING_ENABLED=false
+      - DD_NETWORK_DEVICES_SNMP_TRAPS_ENABLED=false
+      - DD_SBOM_ENABLED=false
+      - DD_ORCHESTRATOR_EXPLORER_ENABLED=false
+      - DD_ENABLE_METADATA_COLLECTION=false
+      # Send metrics and traces to Oodle.
       - DD_DD_URL=https://${OODLE_COLLECTOR_DOMAIN}/v1/datadog/${OODLE_INSTANCE_ID}
       - DD_APM_DD_URL=https://${OODLE_COLLECTOR_DOMAIN}/v1/datadog_traces/${OODLE_INSTANCE_ID}
     networks:
