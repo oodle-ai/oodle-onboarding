@@ -123,10 +123,10 @@ oodle traces list --service inngest-demo-app --start -30m --end now --limit 5
 - The Prometheus log can show `samples that are too old or are too far into
   the future`. The scrape config from Inngest has `honor_timestamps: true`.
   Some samples are dropped, and the series still reach Oodle.
-- The compose file switches off the Agent features that send data to Datadog
-  intake hosts. At start-up the trace Agent still makes one call to Datadog
-  to fetch an org marker. Datadog rejects it with `403` because the key is an
-  Oodle key. This does not affect the data sent to Oodle.
+- The Datadog Agent sends some of its own data to Datadog intake hosts for
+  database monitoring and network devices. Datadog rejects it with `403`
+  because the key is an Oodle key. Turn off those Agent features before you
+  use this setup beyond a demo.
 
 ## Alert on terminal failures
 
