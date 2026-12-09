@@ -45,7 +45,8 @@ services:
       - DD_PROCESS_AGENT_ENABLED=false
       - DD_LOGS_ENABLED=false
       - DD_LOG_LEVEL=info
-      # Send everything to Oodle. No data goes to Datadog.
+      # Send metrics and traces to Oodle. Other Agent features keep their
+      # defaults and also post to Datadog hosts. See the README, known limits.
       - DD_DD_URL=https://${OODLE_COLLECTOR_DOMAIN}/v1/datadog/${OODLE_INSTANCE_ID}
       - DD_APM_DD_URL=https://${OODLE_COLLECTOR_DOMAIN}/v1/datadog_traces/${OODLE_INSTANCE_ID}
     networks:
