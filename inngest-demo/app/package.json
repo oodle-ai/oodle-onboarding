@@ -1,0 +1,11 @@
+{
+  "name": "inngest-oodle-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "dependencies": {
+    "dd-trace": "^5.0.0",
+    "express": "^4.19.0",
+    "inngest": "^3.0.0"
+  }
+}
