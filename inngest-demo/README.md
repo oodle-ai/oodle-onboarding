@@ -132,7 +132,7 @@ oodle traces list --service inngest-demo-app --start -30m --end now --limit 5
 
 The Agent can scrape the same export. This suits a team that already runs the
 Agent and does not want a Prometheus server. `datadog/openmetrics.yaml` is an
-OpenMetrics check with the `inngest` namespace. The Agent reads the key and the
+OpenMetrics check with the `dd_openmetrics` namespace. The Agent reads the key and the
 environment from `INNGEST_PROM_KEY` and `INNGEST_ENV`. The check sends the data
 to Oodle through the same Datadog URL as the other Agent data.
 
