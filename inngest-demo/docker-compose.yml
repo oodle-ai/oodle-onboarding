@@ -1,7 +1,7 @@
 name: inngest-oodle-demo
 
 services:
-  # Writes prometheus.yml from the .env values.
+  # Fills prometheus/prometheus.yml.tmpl from the .env values.
   render-config:
     image: alpine:3.20
     environment:
@@ -12,6 +12,7 @@ services:
       - INNGEST_ENV=${INNGEST_ENV:-production}
     volumes:
       - ./prometheus/render-config.sh:/render-config.sh:ro
+      - ./prometheus/prometheus.yml.tmpl:/prometheus.yml.tmpl:ro
       - prom-conf:/etc/prometheus
     command: ["sh", "/render-config.sh"]
 

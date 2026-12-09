@@ -38,8 +38,8 @@ scrape_configs:
       credentials: '<INNGEST_PROM_KEY>'
 ```
 
-`prometheus/render-config.sh` writes this file from `.env`. It adds the Oodle
-`remote_write` block.
+`prometheus/prometheus.yml.tmpl` is the full config, with the Oodle
+`remote_write` block. `prometheus/render-config.sh` fills it from `.env`.
 
 ## Metrics in the Prometheus export
 
